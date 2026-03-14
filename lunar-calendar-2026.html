@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 Lunar Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --surface-new-moon: #0c0c1e;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.14);
+    --text-primary: #e8e6de;
+    --text-secondary: #7a786e;
+    --text-tertiary: #57564f;
+    --today-border: #c8c4b0;
+    --chip-w: 42px;
+    --chip-h: 58px;
+    --chip-gap: 3px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 36px;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 400;
+  }
+
+  /* ── Year selector ──────────────────────────────────── */
+  .year-select {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 36px;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0 22px 0 0;
+    outline: none;
+    transition: border-color 0.15s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237a786e' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 2px center;
+  }
+  .year-select:hover { border-color: var(--border-hover); }
+  .year-select option {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    background: #1a1a1e;
+    color: #e8e6de;
+  }
+  body.light .year-select option {
+    background: #f0ede6;
+    color: #1a1916;
+  }
+
+
+  .phase-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .phase-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* mini chip used in legend — same styling as real chips but smaller */
+  .legend-chip {
+    width: 28px;
+    height: 38px;
+    border-radius: 4px;
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .legend-chip .lc-date  { font-size: 10px; font-weight: 500; color: var(--text-primary); line-height: 1; letter-spacing: -0.01em; text-align: center; }
+  .legend-chip .lc-day   { font-size: 6px;  font-weight: 400; color: var(--text-secondary); line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
+  .legend-chip .lc-month { font-size: 5.5px;font-weight: 300; color: var(--text-tertiary);  line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* mirror each chip variant exactly */
+  .legend-chip.new-moon {
+    border-color: rgb(224, 224, 224);
+    background: var(--surface-new-moon);
+  }
+  .legend-chip.new-moon .lc-date  { color: var(--text-primary); }
+  .legend-chip.new-moon .lc-day,
+  .legend-chip.new-moon .lc-month { color: var(--text-secondary); }
+
+  .legend-chip.full-moon {
+    border-color: rgba(232,228,208,0.35);
+    background: #403813;
+  }
+  .legend-chip.full-moon .lc-date  { color: #e8e4d0; }
+  .legend-chip.full-moon .lc-day   { color: rgba(167,154,89,0.55); }
+  .legend-chip.full-moon .lc-month { color: rgba(232,228,208,0.3); }
+
+  .legend-chip.weekend {
+    background: #2f1b44;
+  }
+  .legend-chip.weekend .lc-date { color: var(--text-secondary); }
+
+  .legend-chip.today {
+    border: 1px solid var(--today-border);
+    background: var(--surface2);
+  }
+  .legend-chip.today .lc-date { color: var(--text-primary); }
+  .legend-chip.today::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--today-border);
+  }
+
+  .legend-sep {
+    width: 0.5px;
+    height: 20px;
+    background: var(--border);
+    flex-shrink: 0;
+    margin: 0 4px;
+  }
+
+  /* ── Calendar rows ──────────────────────────────────── */
+  #calendar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+  }
+
+  .month-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .month-label {
+    display: none;
+  }
+
+  .chips {
+    display: flex;
+    gap: var(--chip-gap);
+    flex-wrap: nowrap;
+  }
+
+  /* spacer pushes chips rightward to align new moon column */
+  .chips-spacer {
+    flex-shrink: 0;
+    display: inline-block;
+  }
+
+  /* faint vertical guide line through the new-moon column */
+  .new-moon-guide {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255,255,255,0.06);
+    pointer-events: none;
+  }
+
+  /* ── Date chip ──────────────────────────────────────── */
+  .chip {
+    width: var(--chip-w);
+    height: var(--chip-h);
+    border-radius: 5px;
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex-shrink: 0;
+    cursor: default;
+    transition: border-color 0.1s, background 0.1s;
+    position: relative;
+  }
+
+  .chip:hover {
+    border-color: var(--border-hover);
+    background: var(--surface2);
+  }
+
+  .chip.today {
+    border: 1px solid var(--today-border);
+    background: var(--surface2);
+  }
+
+  .chip.today::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--today-border);
+  }
+
+  .chip.weekend{
+    background: #2f1b44;
+  }
+
+  .chip.weekend .chip-date {
+    color: var(--text-secondary);
+  }
+
+  .chip.new-moon {
+    border-color: rgb(224, 224, 224);
+    background: var(--surface-new-moon);
+  }
+  .chip.new-moon .chip-date {
+    color: var(--text-primary);
+  }
+  .chip.new-moon .chip-day,
+  .chip.new-moon .chip-month {
+    color: var(--text-secondary);
+  }
+
+  .chip.full-moon {
+    border-color: rgba(232,228,208,0.35);
+    background: #403813;
+  }
+  .chip.full-moon .chip-date {
+    color: #e8e4d0;
+  }
+  .chip.full-moon .chip-day {
+    color: rgba(167, 154, 89, 0.55);
+  }
+  .chip.full-moon .chip-month {
+    color: rgba(232,228,208,0.3);
+  }
+
+  /* prev/next-year chips: faded, dashed border, works in both themes */
+  .chip.prev-year,
+  .chip.next-year {
+    opacity: 0.3;
+    border-style: dashed;
+  }
+  .chip.prev-year .chip-date,
+  .chip.next-year .chip-date  { color: var(--text-secondary); }
+  .chip.prev-year .chip-day,
+  .chip.next-year .chip-day,
+  .chip.prev-year .chip-month,
+  .chip.next-year .chip-month { color: var(--text-tertiary); }
+
+
+  .chip-date {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .chip-day {
+    font-size: 8.5px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .chip-month {
+    font-size: 8px;
+    font-weight: 300;
+    color: var(--text-tertiary);
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+
+  /* ── Centering container ────────────────────────────── */
+  #container {
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 32px 28px 48px;
+  }
+
+  /* ── Scrollable wrapper ─────────────────────────────── */
+  #scroll-wrap {
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  #scroll-wrap::-webkit-scrollbar {
+    height: 3px;
+  }
+  #scroll-wrap::-webkit-scrollbar-track {
+    background: var(--surface);
+    border-radius: 2px;
+  }
+  #scroll-wrap::-webkit-scrollbar-thumb {
+    background: var(--text-tertiary);
+    border-radius: 2px;
+  }
+
+  #inner {
+    min-width: max-content;
+    padding-bottom: 4px;
+  }
+
+  /* ── Toggle ─────────────────────────────────────────── */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .toggle-btn {
+    padding: 7px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .toggle-btn:hover {
+    color: var(--text-primary);
+    background: var(--surface2);
+  }
+
+  .toggle-btn.active {
+    color: var(--text-primary);
+    background: var(--surface2);
+  }
+
+  .toggle-divider {
+    width: 0.5px;
+    height: 28px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .toggle-moon {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .toggle-moon.new  {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+  .toggle-moon.full {
+    background: #e8e4d0;
+  }
+
+  /* calendar fade on switch */
+  #calendar {
+    transition: opacity 0.15s;
+  }
+  #calendar.fading {
+    opacity: 0;
+  }
+
+  /* guide line colour variants */
+  .new-moon-guide.mode-new  { background: rgba(255,255,255,0.07); }
+  .new-moon-guide.mode-full { background: rgba(232,228,208,0.12); }
+
+  /* ── Align toggle ───────────────────────────────────── */
+  .align-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .align-btn {
+    padding: 7px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .align-btn:hover  { color: var(--text-primary); background: var(--surface2); }
+  .align-btn.active { color: var(--text-primary); background: var(--surface2); }
+
+  /* tiny icon: three horizontal bars with a vertical tick */
+  .align-icon {
+    width: 16px;
+    height: 10px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .align-icon span {
+    position: absolute;
+    height: 1.5px;
+    width: 100%;
+    background: currentColor;
+    border-radius: 1px;
+    left: 0;
+  }
+  .align-icon span:nth-child(1) { top: 0; }
+  .align-icon span:nth-child(2) { top: 4px; }
+  .align-icon span:nth-child(3) { top: 8px; }
+  .align-icon::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    width: 1.5px;
+    height: 14px;
+    background: currentColor;
+    opacity: 0.45;
+  }
+  /* ── Light mode ─────────────────────────────────────── */
+  body.light {
+    --bg:               #f0ede6;
+    --surface:          #e8e4dc;
+    --surface2:         #dedad1;
+    --surface-new-moon: #8988ae;
+    --border:           rgba(0,0,0,0.08);
+    --border-hover:     rgba(0,0,0,0.16);
+    --text-primary:     #1a1916;
+    --text-secondary:   #38333d;
+    --today-border:     #5a5648;
+    --text-tertiary: #595853;
+  }
+
+  body.light .new-moon-guide.mode-new  { background: rgba(0,0,0,0.08); }
+  body.light .new-moon-guide.mode-full { background: rgba(120,100,40,0.15); }
+
+  body.light .chip.weekend {
+    background: #beb6ca;
+  }
+  body.light .chip.new-moon {
+    border-color: rgba(60,60,120,0.5);
+    background: var(--surface-new-moon);
+  }
+  body.light .chip.full-moon {
+    border-color: rgba(121, 92, 4, 0.725);
+    background: #fdf0b7;
+  }
+  body.light .chip.full-moon .chip-date  { color: #6b5518; }
+  body.light .chip.full-moon .chip-day   { color: rgba(53, 45, 26, 0.642); }
+  body.light .chip.full-moon .chip-month { color: rgba(53, 45, 26, 0.642); }
+
+  body.light .toggle-moon.new {
+    border-color: rgba(0,0,0,0.3);
+  }
+  body.light .toggle-moon.full {
+    background: #b89a30;
+  }
+
+  /* legend chips in light mode */
+  body.light .legend-chip.weekend   { background: #e2d8f0; }
+  body.light .legend-chip.new-moon  { border-color: rgba(60,60,120,0.5); background: var(--surface-new-moon); }
+  body.light .legend-chip.full-moon { border-color: rgba(160,130,40,0.4); background: #f5edca; }
+  body.light .legend-chip.full-moon .lc-date  { color: #6b5518; }
+  body.light .legend-chip.full-moon .lc-day   { color: rgba(120,95,30,0.6); }
+  body.light .legend-chip.full-moon .lc-month { color: rgba(120,95,30,0.4); }
+
+  /* mode toggle button — sun/moon icon */
+  .theme-btn {
+    padding: 7px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .theme-btn:hover  { color: var(--text-primary); background: var(--surface2); }
+  .theme-btn.active { color: var(--text-primary); background: var(--surface2); }
+
+  .theme-icon {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+  }
+  /* moon icon: filled circle with a cutout crescent */
+  .theme-icon.night {
+    background: var(--text-secondary);
+    box-shadow: inset 3px -2px 0 0 var(--surface2);
+  }
+  /* sun icon: circle + rays via outline */
+  .theme-icon.day {
+    background: transparent;
+    border: 1.5px solid var(--text-secondary);
+    box-shadow:
+       0 -5px 0 -3px var(--text-secondary),
+       0  5px 0 -3px var(--text-secondary),
+      -5px 0  0 -3px var(--text-secondary),
+       5px 0  0 -3px var(--text-secondary);
+  }
+  body.light .theme-icon.night {
+    box-shadow: inset 3px -2px 0 0 var(--surface2);
+  }
+</style>
+</head>
+<body>
+
+<div id="container">
+<header>
+  <select class="year-select" id="year-select" onchange="setYear(parseInt(this.value))">
+    <option value="2015">2015</option>
+    <option value="2016">2016</option>
+    <option value="2017">2017</option>
+    <option value="2018">2018</option>
+    <option value="2019">2019</option>
+    <option value="2020">2020</option>
+    <option value="2021">2021</option>
+    <option value="2022">2022</option>
+    <option value="2023">2023</option>
+    <option value="2024">2024</option>
+    <option value="2025">2025</option>
+    <option value="2026" selected>2026</option>
+    <option value="2027">2027</option>
+    <option value="2028">2028</option>
+    <option value="2029">2029</option>
+    <option value="2030">2030</option>
+    <option value="2031">2031</option>
+    <option value="2032">2032</option>
+    <option value="2033">2033</option>
+    <option value="2034">2034</option>
+    <option value="2035">2035</option>
+  </select>
+  <span class="subtitle">Lunar Calendar</span>
+  <div class="phase-legend">
+    <div class="phase-legend-item">
+      <div class="legend-chip new-moon">
+        <div class="lc-date">18</div>
+        <div class="lc-day">Sun</div>
+        <div class="lc-month">Jan</div>
+      </div>
+      New moon
+    </div>
+    <div class="phase-legend-item">
+      <div class="legend-chip full-moon">
+        <div class="lc-date"> 3</div>
+        <div class="lc-day">Sat</div>
+        <div class="lc-month">Jan</div>
+      </div>
+      Full moon
+    </div>
+    <div class="legend-sep"></div>
+    <div class="phase-legend-item">
+      <div class="legend-chip weekend">
+        <div class="lc-date">10</div>
+        <div class="lc-day">Sat</div>
+        <div class="lc-month">Jan</div>
+      </div>
+      Weekend
+    </div>
+    <div class="phase-legend-item">
+      <div class="legend-chip today">
+        <div class="lc-date">14</div>
+        <div class="lc-day">Sat</div>
+        <div class="lc-month">Mar</div>
+      </div>
+      Today
+    </div>
+  </div>
+  <div class="toggle-wrap">
+    <button class="toggle-btn active" id="btn-new" onclick="setPhase('new')">
+      <span class="toggle-moon new"></span>New moon
+    </button>
+    <div class="toggle-divider"></div>
+    <button class="toggle-btn" id="btn-full" onclick="setPhase('full')">
+      <span class="toggle-moon full"></span>Full moon
+    </button>
+  </div>
+  <div class="align-wrap">
+    <button class="align-btn active" id="btn-center" onclick="setAlign('center')">
+      <span class="align-icon center"><span></span><span></span><span></span></span>
+      Center
+    </button>
+    <div class="toggle-divider"></div>
+    <button class="align-btn" id="btn-left" onclick="setAlign('left')">
+      <span class="align-icon left"><span></span><span></span><span></span></span>
+      Left
+    </button>
+  </div>
+  <div class="align-wrap">
+    <button class="theme-btn active" id="btn-night" onclick="setTheme('night')">
+      <span class="theme-icon night"></span>Night
+    </button>
+    <div class="toggle-divider"></div>
+    <button class="theme-btn" id="btn-day" onclick="setTheme('day')">
+      <span class="theme-icon day"></span>Day
+    </button>
+  </div>
+</header>
+
+<div id="scroll-wrap">
+<div id="inner">
+
+  <div id="calendar"></div>
+
+</div>
+</div>
+</div>
+
+<script>
+const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH_FULL = ['January','February','March','April','May','June',
+                    'July','August','September','October','November','December'];
+
+// ── Meeus lunar phase calculator ────────────────────────────
+// Returns the UTC Date of a principal lunar phase.
+// phase: 0=new, 1=firstQ, 2=full, 3=lastQ
+// k: lunation number (integer for new/full, x.25/x.75 for quarters)
+function lunarPhaseDate(k, phase) {
+  const kp = k + phase / 4;
+  const T  = kp / 1236.85;
+  const T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+
+  let JDE = 2451550.09766
+    + 29.530588861 * kp
+    + 0.00015437 * T2
+    - 0.000000150 * T3
+    + 0.00000000073 * T4;
+
+  const E  = 1 - 0.002516 * T - 0.0000074 * T2;
+  const M  = (2.5534  + 29.1053567 * kp - 0.0000014 * T2) * Math.PI / 180;
+  const Mp = (201.5643 + 385.81693528 * kp + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4) * Math.PI / 180;
+  const F  = (160.7108 + 390.67050284 * kp - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4) * Math.PI / 180;
+  const Om = (124.7746 - 1.56375588 * kp + 0.0020672 * T2 + 0.00000215 * T3) * Math.PI / 180;
+
+  if (phase === 0) { // new moon
+    JDE += -0.40720*Math.sin(Mp) + 0.17241*E*Math.sin(M)
+         + 0.01608*Math.sin(2*Mp) + 0.01039*Math.sin(2*F)
+         + 0.00739*E*Math.sin(Mp-M) - 0.00514*E*Math.sin(Mp+M)
+         + 0.00208*E*E*Math.sin(2*M) - 0.00111*Math.sin(Mp-2*F)
+         - 0.00057*Math.sin(Mp+2*F) + 0.00056*E*Math.sin(2*Mp+M)
+         - 0.00042*Math.sin(3*Mp) + 0.00042*E*Math.sin(M+2*F)
+         + 0.00038*E*Math.sin(M-2*F) - 0.00024*E*Math.sin(2*Mp-M)
+         - 0.00017*Math.sin(Om) - 0.00007*Math.sin(Mp+2*M)
+         + 0.00004*Math.sin(2*Mp-2*F) + 0.00004*Math.sin(3*M)
+         + 0.00003*Math.sin(Mp+M-2*F) + 0.00003*Math.sin(2*Mp+2*F)
+         - 0.00003*Math.sin(Mp+M+2*F) + 0.00003*Math.sin(Mp-M+2*F)
+         - 0.00002*Math.sin(Mp-M-2*F) - 0.00002*Math.sin(3*Mp+M)
+         + 0.00002*Math.sin(4*Mp);
+  } else if (phase === 2) { // full moon
+    JDE += -0.40614*Math.sin(Mp) + 0.17302*E*Math.sin(M)
+         + 0.01614*Math.sin(2*Mp) + 0.01043*Math.sin(2*F)
+         + 0.00734*E*Math.sin(Mp-M) - 0.00515*E*Math.sin(Mp+M)
+         + 0.00209*E*E*Math.sin(2*M) - 0.00111*Math.sin(Mp-2*F)
+         - 0.00057*Math.sin(Mp+2*F) + 0.00056*E*Math.sin(2*Mp+M)
+         - 0.00042*Math.sin(3*Mp) + 0.00042*E*Math.sin(M+2*F)
+         + 0.00038*E*Math.sin(M-2*F) - 0.00024*E*Math.sin(2*Mp-M)
+         - 0.00017*Math.sin(Om) - 0.00007*Math.sin(Mp+2*M)
+         + 0.00004*Math.sin(2*Mp-2*F) + 0.00004*Math.sin(3*M)
+         + 0.00003*Math.sin(Mp+M-2*F) + 0.00003*Math.sin(2*Mp+2*F)
+         - 0.00003*Math.sin(Mp+M+2*F) + 0.00003*Math.sin(Mp-M+2*F)
+         - 0.00002*Math.sin(Mp-M-2*F) - 0.00002*Math.sin(3*Mp+M)
+         + 0.00002*Math.sin(4*Mp);
+  } else { // quarters
+    const W = 0.00306 - 0.00038*E*Math.cos(M) + 0.00026*Math.cos(Mp)
+            - 0.00002*Math.cos(Mp-M) + 0.00002*Math.cos(Mp+M)
+            + 0.00002*Math.cos(2*F);
+    JDE += -0.62801*Math.sin(Mp) + 0.17172*E*Math.sin(M)
+         - 0.01183*E*Math.sin(Mp+M) + 0.00862*Math.sin(2*Mp)
+         + 0.00804*Math.sin(2*F) + 0.00454*E*Math.sin(Mp-M)
+         + 0.00204*E*E*Math.sin(2*M) - 0.00180*Math.sin(Mp-2*F)
+         - 0.00070*Math.sin(Mp+2*F) - 0.00040*Math.sin(3*Mp)
+         - 0.00034*E*Math.sin(2*Mp-M) + 0.00032*E*Math.sin(M+2*F)
+         + 0.00032*E*Math.sin(M-2*F) - 0.00028*E*E*Math.sin(Mp+2*M)
+         + 0.00027*E*Math.sin(2*Mp+M) - 0.00017*Math.sin(Om)
+         - 0.00005*Math.sin(Mp-M-2*F) + 0.00004*Math.sin(2*Mp+2*F)
+         - 0.00004*Math.sin(Mp+M+2*F) + 0.00004*Math.sin(Mp-2*M)
+         + 0.00003*Math.sin(Mp+M-2*F) + 0.00003*Math.sin(3*M)
+         + 0.00002*Math.sin(2*Mp-2*F) + 0.00002*Math.sin(Mp-M+2*F)
+         - 0.00002*Math.sin(3*Mp+M);
+    JDE += (phase === 1 ? W : -W);
+  }
+
+  // JDE to JS Date (Julian Date 2451545.0 = J2000.0 = 2000-01-01T12:00:00Z)
+  const ms = (JDE - 2440587.5) * 86400000;
+  return new Date(ms);
+}
+
+// Compute all principal phase dates for a given year (+ a few from adjacent years)
+function computeLunarEvents(year) {
+  // Approximate starting k: lunations since J2000 new moon
+  const kApprox = (year - 2000) * 12.3685;
+  const events = [];
+  // Scan a wide range to catch all phases in year-1 Dec through year+1 Jan
+  for (let k = Math.floor(kApprox) - 2; k <= Math.ceil(kApprox) + 15; k++) {
+    for (let phase = 0; phase < 4; phase++) {
+      const d = lunarPhaseDate(k, phase);
+      // Keep events from ~Nov of prev year through ~Feb of next year
+      if (d.getFullYear() >= year - 1 && d.getFullYear() <= year + 1) {
+        events.push({ d, p: phase });
+      }
+    }
+  }
+  events.sort((a, b) => a.d - b.d);
+  return events;
+}
+
+// ── Year state ───────────────────────────────────────────────
+let YEAR        = 2026;
+let YEAR_START  = new Date(2026, 0, 1);
+let TOTAL_DAYS  = 365;
+let newMoonDoys = new Set();
+let fullMoonDoys= new Set();
+let nmRows, fmRows, nmRowsLeft, fmRowsLeft, nmAnchorCol, fmAnchorCol;
+
+function dayOfYear(d) {
+  return Math.round((d - YEAR_START) / 86400000);
+}
+
+function isLeapYear(y) {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+}
+
+// ── Lunation-row logic ───────────────────────────────────────
+const CHIP_W   = 42;
+const CHIP_GAP =  3;
+const CHIP_STEP = CHIP_W + CHIP_GAP;
+
+function midpoint(a, b) { return Math.round((a + b) / 2); }
+
+function buildRows(anchorDoys, prevDoy, nextDoy) {
+  const all = [prevDoy, ...anchorDoys, nextDoy];
+  const rows = [];
+  for (let i = 0; i < all.length - 1; i++) {
+    const anchorDoy = all[i];
+    const prevMid   = i === 0 ? all[0] : midpoint(all[i-1], all[i]);
+    const nextMid   = midpoint(all[i], all[i+1]);
+    rows.push({ anchorDoy, startDoy: prevMid, endDoy: nextMid - 1 });
+  }
+  const lastAnchor = anchorDoys[anchorDoys.length - 1];
+  rows.push({
+    anchorDoy: nextDoy,
+    startDoy:  midpoint(lastAnchor, nextDoy),
+    endDoy:    nextDoy - 1,
+  });
+  return rows;
+}
+
+function buildLeftRows(anchorDoys, prevDoy, nextDoy) {
+  const all = [...anchorDoys, nextDoy];
+  const prologueRow = {
+    anchorDoy:  prevDoy,
+    startDoy:   prevDoy,
+    endDoy:     anchorDoys[0] - 1,
+    isPrologue: true,
+  };
+  const mainRows = anchorDoys.map((anchorDoy, i) => ({
+    anchorDoy,
+    startDoy:   anchorDoy,
+    endDoy:     all[i + 1] - 1,
+    isPrologue: false,
+  }));
+  return [prologueRow, ...mainRows];
+}
+
+function computeAnchorCol(rows) {
+  return Math.max(...rows
+    .filter(r => Math.max(r.startDoy, 0) <= Math.min(r.endDoy, TOTAL_DAYS - 1))
+    .map(r => r.anchorDoy - Math.max(r.startDoy, 0))
+  );
+}
+
+function initYear(year) {
+  YEAR       = year;
+  YEAR_START = new Date(year, 0, 1);
+  TOTAL_DAYS = isLeapYear(year) ? 366 : 365;
+  const lastDoy = TOTAL_DAYS - 1;
+
+  const allEvents = computeLunarEvents(year);
+
+  // Filter to just the current year for pips
+  newMoonDoys  = new Set(allEvents.filter(e => e.p === 0 && e.d.getFullYear() === year).map(e => dayOfYear(e.d)));
+  fullMoonDoys = new Set(allEvents.filter(e => e.p === 2 && e.d.getFullYear() === year).map(e => dayOfYear(e.d)));
+
+  // Current-year anchors
+  const NM_DOYS = allEvents.filter(e => e.p === 0 && e.d.getFullYear() === year).map(e => dayOfYear(e.d));
+  const FM_DOYS = allEvents.filter(e => e.p === 2 && e.d.getFullYear() === year).map(e => dayOfYear(e.d));
+
+  // Prev-year anchors (last same-phase event of year-1)
+  const nmPrev = allEvents.filter(e => e.p === 0 && e.d.getFullYear() === year - 1).map(e => dayOfYear(e.d));
+  const fmPrev = allEvents.filter(e => e.p === 2 && e.d.getFullYear() === year - 1).map(e => dayOfYear(e.d));
+  const nmPrevDoy = nmPrev.length ? nmPrev[nmPrev.length - 1] : NM_DOYS[0] - 30;
+  const fmPrevDoy = fmPrev.length ? fmPrev[fmPrev.length - 1] : FM_DOYS[0] - 30;
+
+  // Next-year anchors (first same-phase event of year+1)
+  const nmNext = allEvents.filter(e => e.p === 0 && e.d.getFullYear() === year + 1).map(e => dayOfYear(e.d));
+  const fmNext = allEvents.filter(e => e.p === 2 && e.d.getFullYear() === year + 1).map(e => dayOfYear(e.d));
+  const nmNextDoy = nmNext.length ? nmNext[0] : NM_DOYS[NM_DOYS.length - 1] + 30;
+  const fmNextDoy = fmNext.length ? fmNext[0] : FM_DOYS[FM_DOYS.length - 1] + 30;
+
+  nmRows     = buildRows(NM_DOYS, nmPrevDoy, nmNextDoy);
+  fmRows     = buildRows(FM_DOYS, fmPrevDoy, fmNextDoy);
+  nmRowsLeft = buildLeftRows(NM_DOYS, nmPrevDoy, nmNextDoy);
+  fmRowsLeft = buildLeftRows(FM_DOYS, fmPrevDoy, fmNextDoy);
+
+  nmAnchorCol = computeAnchorCol(nmRows);
+  fmAnchorCol = computeAnchorCol(fmRows);
+}
+
+// ── Render calendar ─────────────────────────────────────────
+let currentPhase = 'new';
+let currentAlign = 'center';
+
+function renderCalendar(phase, align) {
+  const cal = document.getElementById('calendar');
+
+  // Pick the right row set — left rows start on the anchor; center rows use midpoints
+  const rows = align === 'left'
+    ? (phase === 'new' ? nmRowsLeft : fmRowsLeft)
+    : (phase === 'new' ? nmRows     : fmRows);
+
+  const anchorCol = align === 'center'
+    ? (phase === 'new' ? nmAnchorCol : fmAnchorCol)
+    : 0;
+
+  cal.innerHTML = '';
+
+  // Guide line
+  const guide = document.createElement('div');
+  guide.className = `new-moon-guide mode-${phase}`;
+  guide.style.left = (anchorCol * CHIP_STEP + CHIP_W / 2) + 'px';
+  cal.appendChild(guide);
+
+  const lastDoy  = TOTAL_DAYS - 1;
+  const today    = new Date();
+  const todayDoy = today.getFullYear() === YEAR ? dayOfYear(today) : -999;
+
+  const rowsArray = [...rows];
+  rowsArray.forEach(({ anchorDoy, startDoy, endDoy }, idx) => {
+    const renderStart = align === 'center' ? Math.max(startDoy, 0)       : startDoy;
+    const renderEnd   = align === 'center' ? Math.min(endDoy,   lastDoy)  : endDoy;
+
+    if (renderEnd < renderStart) return;
+    if (renderEnd < 0) return;
+
+    const row = document.createElement('div');
+    row.className = 'month-row';
+
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+
+    const chipsBeforeAnchor = anchorDoy - renderStart;
+    const spacerSlots       = anchorCol - chipsBeforeAnchor;
+    if (spacerSlots > 0) {
+      const spacer = document.createElement('div');
+      spacer.className = 'chips-spacer';
+      spacer.style.width = (spacerSlots * CHIP_STEP - CHIP_GAP) + 'px';
+      chips.appendChild(spacer);
+    }
+
+    for (let doy = renderStart; doy <= renderEnd; doy++) {
+      const date = new Date(YEAR, 0, 1 + doy);
+      const dow  = date.getDay();
+      const d    = date.getDate();
+      const m    = date.getMonth();
+      const isPrevYear = doy < 0;
+      const isNextYear = doy > lastDoy;
+
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      if (isPrevYear)                                    chip.classList.add('prev-year');
+      if (isNextYear)                                    chip.classList.add('next-year');
+      if (!isPrevYear && !isNextYear && (dow === 0 || dow === 6)) chip.classList.add('weekend');
+      if (doy === todayDoy)                              chip.classList.add('today');
+      if (newMoonDoys.has(doy))                          chip.classList.add('new-moon');
+      else if (fullMoonDoys.has(doy))                    chip.classList.add('full-moon');
+
+      const dateEl = document.createElement('div');
+      dateEl.className = 'chip-date';
+      dateEl.textContent = String(d).padStart(2, '\u2007');
+
+      const dayEl = document.createElement('div');
+      dayEl.className = 'chip-day';
+      dayEl.textContent = DAYS[dow];
+
+      const monthEl = document.createElement('div');
+      monthEl.className = 'chip-month';
+      monthEl.textContent = MONTHS[m];
+
+      chip.appendChild(dateEl);
+      chip.appendChild(dayEl);
+      chip.appendChild(monthEl);
+      chips.appendChild(chip);
+    }
+
+    row.appendChild(chips);
+    cal.appendChild(row);
+  });
+
+  const footer = document.querySelector('footer');
+  if (footer) {
+    const phaseLabel = phase === 'new' ? '○ new moon' : '● full moon';
+    const alignLabel = align === 'center' ? 'centered' : 'left-aligned';
+    footer.textContent = `● today · ${phaseLabel} (${alignLabel}) · phases approximate`;
+  }
+}
+
+// ── Controls ────────────────────────────────────────────────
+function redraw() {
+  const cal = document.getElementById('calendar');
+  cal.classList.add('fading');
+  setTimeout(() => {
+    renderCalendar(currentPhase, currentAlign);
+    cal.classList.remove('fading');
+  }, 150);
+}
+
+function setPhase(phase) {
+  if (phase === currentPhase) return;
+  currentPhase = phase;
+  document.getElementById('btn-new').classList.toggle('active',  phase === 'new');
+  document.getElementById('btn-full').classList.toggle('active', phase === 'full');
+  redraw();
+}
+
+function setAlign(align) {
+  if (align === currentAlign) return;
+  currentAlign = align;
+  document.getElementById('btn-center').classList.toggle('active', align === 'center');
+  document.getElementById('btn-left').classList.toggle('active',   align === 'left');
+  redraw();
+}
+
+let currentTheme = 'night';
+function setTheme(theme) {
+  if (theme === currentTheme) return;
+  currentTheme = theme;
+  document.body.classList.toggle('light', theme === 'day');
+  document.getElementById('btn-night').classList.toggle('active', theme === 'night');
+  document.getElementById('btn-day').classList.toggle('active',   theme === 'day');
+}
+
+function setYear(year) {
+  if (year === YEAR) return;
+  const cal = document.getElementById('calendar');
+  cal.classList.add('fading');
+  setTimeout(() => {
+    initYear(year);
+    renderCalendar(currentPhase, currentAlign);
+    cal.classList.remove('fading');
+  }, 150);
+}
+
+// ── Init ────────────────────────────────────────────────────
+initYear(2026);
+renderCalendar('new', 'center');
+
+</script>
+</body>
+</html>
